@@ -17,7 +17,7 @@ import {
   FAQSection,
   ResourcesSection,
   NextSection,
-  BlackFridayPopup,
+  HolidaySalePopup,
 } from "./components/home";
 export const metadata = {
   title: "DriverX Mobile | AI-Powered Data Plans for Drivers",
@@ -46,7 +46,7 @@ export default function Home() {
       <FAQSection />
       <ResourcesSection />
       <NextSection />
-      <BlackFridayPopup />
+      <HolidaySalePopup />
     </main>
   );
 }

@@ -13,10 +13,10 @@ import { PlanStrip } from "./components/PlanStrip";
 import { Pricing } from "./components/Pricing";
 import { YearOneCost } from "./components/YearOneCost";
 
-const TITLE = "Christmas Sale: 40% Off Driver Plans for 6 Months | DriverX Mobile";
+const TITLE = "Holiday Sale: 40% Off Driver Plans for 6 Months | DriverX Mobile";
 const DESCRIPTION =
   "Get 40% off your first six paid months on selected DriverX Mobile monthly driver plans. Regular price from month 7. Offer ends 10 January 2027.";
-const PAGE_URL = "https://driverxmobile.com/christmas-sale";
+const PAGE_URL = "https://driverxmobile.com/holiday-sale";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ChristmasSalePage() {
+export default function HolidaySalePage() {
   return (
     <main
       id="main"

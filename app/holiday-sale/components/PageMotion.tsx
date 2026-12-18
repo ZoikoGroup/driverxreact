@@ -31,7 +31,7 @@ export function SaleLoader({ hiding = false }: { hiding?: boolean }) {
         </svg>
       </div>
       <p className={styles.loaderTitle}>
-        DriverX <span>Christmas Sale</span>
+        DriverX <span>Holiday Sale</span>
       </p>
       <div className={styles.loaderBar} aria-hidden />
       <p className={styles.loaderHint}>Unwrapping your holiday deals…</p>
