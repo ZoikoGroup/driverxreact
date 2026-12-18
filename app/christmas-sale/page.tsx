@@ -7,6 +7,8 @@ import { Highlights } from "./components/Highlights";
 import { HolidayOffer } from "./components/HolidayOffer";
 import { HowItWorks } from "./components/HowItWorks";
 import { OfferTerms } from "./components/OfferTerms";
+import { PageMotion } from "./components/PageMotion";
+import motionStyles from "./components/motion.module.css";
 import { PlanStrip } from "./components/PlanStrip";
 import { Pricing } from "./components/Pricing";
 import { YearOneCost } from "./components/YearOneCost";
@@ -33,8 +35,9 @@ export default function ChristmasSalePage() {
   return (
     <main
       id="main"
-      className={`${fontVariables} ${FONT_BODY} overflow-x-clip bg-white text-[#13263a]`}
+      className={`${fontVariables} ${FONT_BODY} ${motionStyles.root} overflow-x-clip bg-white text-[#13263a]`}
     >
+      <PageMotion />
       <Hero />
       <PlanStrip />
       <Highlights />

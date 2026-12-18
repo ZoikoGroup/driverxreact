@@ -10,6 +10,7 @@ import {
   money,
   moneyShort,
 } from "./offer-data";
+import { Snowfall } from "./PageMotion";
 import { ButtonLink, Container } from "./shared";
 
 const HIGHLIGHTS = [
@@ -38,6 +39,7 @@ export function Hero() {
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,33,51,0.95)_0%,rgba(15,33,51,0.82)_45%,rgba(15,33,51,0.35)_100%)]"
       />
+      <Snowfall />
 
       <Container>
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">

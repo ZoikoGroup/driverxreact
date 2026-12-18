@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BuyPlanModal, type Plan as ApiPlan } from "../../components/BuyPlanModal";
+import { EnquiryModal } from "../../components/EnquiryModal";
 import { FONT_DISPLAY } from "./fonts";
 import { ArrowRightIcon, CheckIcon, ClockIcon, InfoIcon } from "./icons";
 import {
@@ -27,6 +30,21 @@ const CATEGORIES = [
 
 type CostView = "monthly" | "yearly";
 
+/** Live plans for these cards come from the prepaid category (same source as /prepaid-plans). */
+const PLANS_API_SLUG = "prepaid-plans";
+
+const normalizeName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Find the live API plan for a sale card: by name, then by a unique regular price. */
+function findApiPlan(plan: Plan, apiPlans: ApiPlan[]): ApiPlan | undefined {
+  const active = apiPlans.filter((p) => p.is_active);
+  const target = normalizeName(plan.name);
+  const byName = active.find((p) => normalizeName(p.name) === target);
+  if (byName) return byName;
+  const byPrice = active.filter((p) => p.final_price === plan.basePrice);
+  return byPrice.length === 1 ? byPrice[0] : undefined;
+}
+
 const COST_VIEWS: { id: CostView; label: string }[] = [
   { id: "monthly", label: "Monthly" },
   { id: "yearly", label: "Yearly" },
@@ -37,6 +55,55 @@ const RING_DARK =
 
 export function Pricing() {
   const [view, setView] = useState<CostView>("monthly");
+  const router = useRouter();
+  const plansRequest = useRef<Promise<ApiPlan[]> | null>(null);
+  const [buyPlan, setBuyPlan] = useState<ApiPlan | null>(null);
+  const [enquiryPlan, setEnquiryPlan] = useState<ApiPlan | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<string | null>(null);
+  const [errorPlan, setErrorPlan] = useState<string | null>(null);
+
+  const loadPlans = useCallback((): Promise<ApiPlan[]> => {
+    if (!plansRequest.current) {
+      plansRequest.current = fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/plans/v1/category/${PLANS_API_SLUG}`,
+      )
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to fetch plans");
+          return res.json() as Promise<ApiPlan[]>;
+        })
+        .catch((err) => {
+          plansRequest.current = null; // allow retry on next click
+          throw err;
+        });
+    }
+    return plansRequest.current;
+  }, []);
+
+  // Prefetch so a Choose click opens the checkout steps instantly.
+  useEffect(() => {
+    loadPlans().catch(() => {});
+  }, [loadPlans]);
+
+  const handleChoose = async (plan: Plan) => {
+    setPendingPlan(plan.id);
+    setErrorPlan(null);
+    try {
+      const apiPlans = await loadPlans();
+      const match = findApiPlan(plan, apiPlans);
+      if (match) {
+        if (match.final_price === 0) setEnquiryPlan(match);
+        else setBuyPlan(match); // SIM setup steps → /checkout, same as plan pages
+      } else {
+        // Plans loaded but this one isn't in the catalogue: let the user pick there.
+        router.push(PLANS_HREF);
+      }
+    } catch {
+      // Plans service unreachable: stay on the page and let the user retry.
+      setErrorPlan(plan.id);
+    } finally {
+      setPendingPlan(null);
+    }
+  };
 
   return (
     <section
@@ -144,7 +211,14 @@ export function Pricing() {
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {PLANS.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} view={view} />
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              view={view}
+              pending={pendingPlan === plan.id}
+              error={errorPlan === plan.id}
+              onChoose={() => handleChoose(plan)}
+            />
           ))}
         </div>
 
@@ -164,11 +238,26 @@ export function Pricing() {
           </p>
         </div>
       </Container>
+
+      {buyPlan && <BuyPlanModal plan={buyPlan} onClose={() => setBuyPlan(null)} />}
+      {enquiryPlan && <EnquiryModal plan={enquiryPlan} onClose={() => setEnquiryPlan(null)} />}
     </section>
   );
 }
 
-function PlanCard({ plan, view }: { plan: Plan; view: CostView }) {
+function PlanCard({
+  plan,
+  view,
+  pending,
+  error,
+  onChoose,
+}: {
+  plan: Plan;
+  view: CostView;
+  pending: boolean;
+  error: boolean;
+  onChoose: () => void;
+}) {
   const titleId = `plan-${plan.id}`;
   const featured = plan.featured ?? false;
   const intro = introPrice(plan);
@@ -246,17 +335,32 @@ function PlanCard({ plan, view }: { plan: Plan; view: CostView }) {
         <Feature text={plan.international} />
       </ul>
 
-      <Link
-        href={PLANS_HREF}
-        className={`mt-6 flex items-center justify-between rounded-full py-[6px] pl-6 pr-[6px] text-[15px] font-semibold transition-[filter] duration-150 hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#338a83] ${
+      <button
+        type="button"
+        onClick={onChoose}
+        disabled={pending}
+        aria-busy={pending}
+        className={`mt-6 flex w-full items-center justify-between rounded-full py-[6px] pl-6 pr-[6px] text-left text-[15px] font-semibold transition-[filter] duration-150 hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#338a83] disabled:cursor-wait disabled:opacity-80 ${
           featured ? "bg-[#fcd018] text-[#0f2133]" : "bg-[#1e5b55] text-white"
         }`}
       >
         Choose {plan.shortName}
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0f2133]">
-          <ArrowRightIcon className="h-4 w-4" />
+          {pending ? (
+            <span
+              aria-hidden
+              className="h-4 w-4 animate-spin rounded-full border-2 border-[#0f2133] border-t-transparent"
+            />
+          ) : (
+            <ArrowRightIcon className="h-4 w-4" />
+          )}
         </span>
-      </Link>
+      </button>
+      {error ? (
+        <p role="alert" className="mt-2 text-center text-[13px] font-medium text-red-600">
+          We couldn&apos;t load this plan right now. Please try again.
+        </p>
+      ) : null}
       <Link
         href={PLANS_HREF}
         className="mt-3 self-center text-[14px] font-semibold text-[#1e5b55] underline underline-offset-4"
