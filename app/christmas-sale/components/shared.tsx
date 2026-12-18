@@ -23,7 +23,9 @@ export function Container({
   className?: string;
 }) {
   return (
-    <div className={`mx-auto w-full max-w-[1200px] px-6 ${className}`}>
+    // Same width and padding as the site navbar, so sections line up with the
+    // logo on the left and the Get Connected button on the right.
+    <div className={`mx-auto w-full max-w-[1368px] px-5 sm:px-8 ${className}`}>
       {children}
     </div>
   );

@@ -1,0 +1,366 @@
+/*
+ * Christmas sale page motion: loading screen, hero entrance, snowfall,
+ * scroll reveal and hover effects. Everything is switched off for
+ * visitors who ask for reduced motion.
+ */
+
+/* ───────────── Loading screen ───────────── */
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(51, 138, 131, 0.35), transparent 60%),
+    #0f2133;
+  color: #fff;
+  /* Safety net: fades out on its own even if JavaScript never runs. */
+  animation: loaderOut 0.5s ease 2.6s forwards;
+}
+
+.loaderHide {
+  animation: loaderOut 0.5s ease forwards;
+}
+
+.loaderGift {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  animation: giftBounce 1.1s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+
+.loaderGift svg {
+  width: 100%;
+  height: 100%;
+}
+
+.loaderLid {
+  transform-origin: 50% 100%;
+  animation: lidPop 1.1s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+
+.loaderSpark {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #fcd018;
+  box-shadow: 0 0 12px 3px rgba(252, 208, 24, 0.7);
+  animation: spark 1.1s ease-out infinite;
+}
+
+.loaderTitle {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.loaderTitle span {
+  color: #fcd018;
+}
+
+.loaderBar {
+  position: relative;
+  width: 180px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.loaderBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fcd018, #5ccfc0);
+  animation: barSlide 1.1s ease-in-out infinite;
+}
+
+.loaderHint {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+@keyframes loaderOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes giftBounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(0) scale(1.08, 0.92); }
+  55% { transform: translateY(-16px) scale(0.96, 1.04); }
+}
+
+@keyframes lidPop {
+  0%, 30%, 100% { transform: translateY(0) rotate(0); }
+  55% { transform: translateY(-8px) rotate(-10deg); }
+}
+
+@keyframes spark {
+  0%, 40% { opacity: 0; transform: translateY(10px) scale(0.4); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-26px) scale(1); }
+}
+
+@keyframes barSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+/* ───────────── Snowfall (hero) ───────────── */
+
+.snow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* A full-height column that slides down, carrying its flake from top to bottom. */
+.flakeTrack {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  transform: translateY(-100%);
+  animation-name: snowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.flake {
+  position: absolute;
+  bottom: -14px;
+  left: 0;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 72%);
+  animation-name: snowSway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.flakeFar {
+  filter: blur(0.6px);
+}
+
+.flakeMid {
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+}
+
+.flakeNear {
+  filter: blur(0.4px) drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
+}
+
+.flakeShape {
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  animation-name: snowSwaySpin;
+}
+
+.flakeShape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Soft frosty glow along the bottom of the hero. */
+.frost {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 140px;
+  background:
+    radial-gradient(60% 100% at 20% 100%, rgba(220, 240, 255, 0.22), transparent 70%),
+    radial-gradient(50% 90% at 75% 100%, rgba(220, 240, 255, 0.16), transparent 70%),
+    linear-gradient(to top, rgba(230, 244, 255, 0.14), transparent);
+}
+
+@keyframes snowFall {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes snowSway {
+  from { transform: translateX(calc(var(--sway, 20px) * -1)); }
+  to { transform: translateX(var(--sway, 20px)); }
+}
+
+@keyframes snowSwaySpin {
+  from { transform: translateX(calc(var(--sway, 20px) * -1)) rotate(0deg); }
+  to { transform: translateX(var(--sway, 20px)) rotate(120deg); }
+}
+
+/* ───────────── Hero entrance ───────────── */
+
+.root > section:first-of-type > :global(img) {
+  animation: heroZoom 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.root > section:first-of-type :global(.grid) > div > * {
+  animation: fadeUp 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.root > section:first-of-type :global(.grid) > div > *:nth-child(1) { animation-delay: 0.15s; }
+.root > section:first-of-type :global(.grid) > div > *:nth-child(2) { animation-delay: 0.3s; }
+.root > section:first-of-type :global(.grid) > div > *:nth-child(3) { animation-delay: 0.45s; }
+.root > section:first-of-type :global(.grid) > div > *:nth-child(4) { animation-delay: 0.6s; }
+.root > section:first-of-type :global(.grid) > div > *:nth-child(5) { animation-delay: 0.75s; }
+
+.root > section:first-of-type :global(.grid) > :global(article) {
+  animation: cardIn 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both;
+}
+
+/* Glowing "40% off" in the hero headline. */
+.root > section:first-of-type h1 :global(.text-\[\#fcd018\]) {
+  animation: glow 2.8s ease-in-out 1.2s infinite;
+}
+
+@keyframes heroZoom {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translate(40px, 20px) rotate(2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes glow {
+  0%, 100% { text-shadow: 0 0 0 rgba(252, 208, 24, 0); }
+  50% { text-shadow: 0 0 28px rgba(252, 208, 24, 0.65); }
+}
+
+/* Shimmer on yellow badges ("Holiday offer", "Featured plan", …). */
+.root :global(span.bg-\[\#fcd018\]) {
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: badgeShine 3.2s ease-in-out 1.5s infinite;
+}
+
+@keyframes badgeShine {
+  0% { background-position: 150% 0; }
+  45%, 100% { background-position: -100% 0; }
+}
+
+/* ───────────── Scroll reveal ───────────── */
+
+.root[data-motion="on"] :global([data-reveal]) {
+  opacity: 0;
+  transform: translateY(32px) scale(0.98);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.root[data-motion="on"] :global([data-reveal].is-visible) {
+  opacity: 1;
+  transform: none;
+}
+
+/* ───────────── Hover effects ───────────── */
+
+/* Cards lift on hover. */
+.root :global(article),
+.root :global(ul.grid > li) {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s ease;
+}
+
+@media (hover: hover) {
+  .root :global(article:not([data-reveal]):hover),
+  .root :global(ul.grid > li:not([data-reveal]):hover) {
+    transform: translateY(-8px);
+    box-shadow: 0 24px 50px rgba(15, 33, 51, 0.22);
+  }
+
+  /* Images inside cards zoom gently (clipped by the card). */
+  .root :global(:is(article, li)[class*="overflow-hidden"]:hover img),
+  .root :global(:is(article, li):hover [class*="overflow-hidden"] > img) {
+    transform: scale(1.07);
+  }
+}
+
+.root :global(:is(article, li) img) {
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Shine sweep across pill buttons. */
+.root :global(:is(a, button)[class*="rounded-full"]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.root :global(:is(a, button)[class*="rounded-full"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .root :global(:is(a, button)[class*="rounded-full"]:hover)::after {
+    transition: transform 0.75s ease;
+    transform: translateX(120%);
+  }
+
+  /* Arrow circles nudge forward. */
+  .root :global(:is(a, button)[class*="rounded-full"]:hover > span:last-child) {
+    transform: translateX(3px);
+  }
+}
+
+.root :global(:is(a, button)[class*="rounded-full"] > span:last-child) {
+  transition: transform 0.25s ease;
+}
+
+/* ───────────── Reduced motion ───────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    display: none;
+  }
+
+  .snow {
+    display: none;
+  }
+
+  .root *,
+  .root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .root[data-motion="on"] :global([data-reveal]) {
+    opacity: 1;
+    transform: none;
+  }
+}
