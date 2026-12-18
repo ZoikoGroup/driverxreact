@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/api/v1/drixo/:path*", headers: drixoApiHeaders }];
   },
+  async redirects() {
+    // The seasonal sale page moved from /christmas-sale to /holiday-sale; keep old links working.
+    return [{ source: "/christmas-sale", destination: "/holiday-sale", permanent: true }];
+  },
 };
 
 export default nextConfig;
