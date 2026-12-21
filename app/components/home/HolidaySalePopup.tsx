@@ -63,18 +63,46 @@ function getCountdown(now: number): Countdown | null {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Holiday sale popup: opens on every home page visit until the offer ends. */
+/**
+ * Holiday sale popup: opens on every home page visit until the offer ends.
+ * Nothing is remembered between visits (no storage), so closing it only hides
+ * it for the current view: a refresh, a new visit, client-side navigation back
+ * to "/", or a Back/Forward restore from the browser's page cache shows it again.
+ */
 export default function HolidaySalePopup() {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const openTimer = useRef<number | undefined>(undefined);
+  const closeTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    if (Date.now() >= SALE_END.getTime()) return;
-    setNow(Date.now());
-    const t = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
-    return () => window.clearTimeout(t);
+    const show = () => {
+      window.clearTimeout(openTimer.current);
+      window.clearTimeout(closeTimer.current);
+      if (Date.now() >= SALE_END.getTime()) return;
+      setClosing(false);
+      setNow(Date.now());
+      openTimer.current = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
+    };
+
+    show();
+
+    // Back/Forward cache (bfcache, used heavily by Safari on iOS and by Chrome
+    // on Android) restores the page with its old state, popup closed. Reopen it.
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setOpen(false);
+      show();
+    };
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.clearTimeout(openTimer.current);
+      window.clearTimeout(closeTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -85,7 +113,8 @@ export default function HolidaySalePopup() {
 
   const close = useCallback(() => {
     setClosing(true);
-    window.setTimeout(() => {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
       setOpen(false);
       setClosing(false);
     }, 320);
@@ -94,16 +123,21 @@ export default function HolidaySalePopup() {
   // Scroll lock, Escape to close, initial focus.
   useEffect(() => {
     if (!open) return;
+    // Lock both <html> and <body>: iOS Safari ignores overflow on <html> alone.
     const root = document.documentElement;
+    const body = document.body;
     const prevOverflow = root.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
     root.style.overflow = "hidden";
-    closeBtnRef.current?.focus();
+    body.style.overflow = "hidden";
+    closeBtnRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       root.style.overflow = prevOverflow;
+      body.style.overflow = prevBodyOverflow;
       window.removeEventListener("keydown", onKey);
     };
   }, [open, close]);
