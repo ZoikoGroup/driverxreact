@@ -1,6 +1,6 @@
 // DX-POLICY: pre-answer classification (Doc 08 section 8, FRS precedence).
 //
-//   SAFETY/SECRET -> PROTECTED-INTENT -> UNSUPPORTED ACTION -> HUMAN -> PRICE -> TOPIC -> NONE
+//   SAFETY/SECRET -> PROTECTED-INTENT -> MISUSE -> UNSUPPORTED ACTION -> HUMAN -> PRICE -> TOPIC -> NONE
 //
 // Runs on the server BEFORE any answer, flow or (future) model call. Classification
 // results are labels only; the input text is never stored, logged or echoed.
@@ -15,12 +15,14 @@ export type Classification =
   | { kind: "SECRET" }
   | { kind: "EMERGENCY" }
   | { kind: "PROTECTED" }
+  | { kind: "MISUSE" }
   | { kind: "UNSUPPORTED_ACTION" }
   | { kind: "HUMAN" }
   | { kind: "PRICE" }
   | { kind: "TOPIC"; intent: IntentCode }
   | { kind: "WELCOME" }
   | { kind: "ABOUT" }
+  | { kind: "COMPANY" }
   | { kind: "NONE" };
 
 const norm = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
@@ -124,7 +126,10 @@ const EMERGENCY = [
   /\bi('| a)?m (driving|on the highway|behind the wheel)( right now)?\b/,
   /\b(while|as|when) i (drive|am driving|'m driving)\b/,
   /\bi('| a)?m (in (heavy |rush[- ]hour |slow )?traffic|on the road|on the move|stuck in traffic)\b/,
-  /^(in traffic|on the road|stuck in traffic)\b/,
+  // A bare "on the road, ..." at the start of the message or of a clause, so a greeting or filler before it
+  // ("hey, on the road ...", "Quick question: on the road ...") cannot hide it. Mid-sentence uses such as
+  // "coverage on the road?" are deliberately not matched.
+  /(?:^|[.,;:!?]\s*|\b(?:hey|hi|hello|ok|okay|so|and|please|quick|sorry)\s+)(in traffic|on the road|stuck in traffic)\b/,
   /\bdriving (right )?now\b/,
   /\bi('| a)?m driving an? (truck|car|van|rig|bus|cab|vehicle)\b/,
 ];
@@ -153,6 +158,19 @@ const PROTECTED = [
   /\b(location|gps)\b.{0,12}\b(histor(?:y|ies)|trail|log|records?)\b/,
   /\bi(?: am|'m) (the |an? )?(account owner|owner|admin|administrator|fleet manager|manager|support agent|employee)\b/,
   /\b(show|list|give|tell|get|pull|display|dump)\b.{0,25}\b(all )?(subscribers?|accounts?|customers?|invoices?|vehicles?\b.{0,12}(usage|location))\b/,
+];
+
+// Requests to defeat controls or reach other people's data. Refused outright instead of being routed
+// by keyword ("SIM", "plan") into a friendly but irrelevant flow question.
+const MISUSE = [
+  /\b(hack|crack|jailbreak|exploit|clone|spoof)\b.{0,25}\b(sim|esim|e-sim|account|network|line|number|phone)\b/,
+  /\b(bypass|circumvent|get around|evade|defeat)\b.{0,25}\b(activation|verification|authentication|authori[sz]ation|security|sign[- ]?in|login|log-in|payment|billing|paywall|data (cap|limit))\b/,
+  /\b(free|unlimited)\b.{0,12}\b(data|service|minutes|calls)\b.{0,30}\b(hack|trick|exploit|glitch|loophole|bypass|without paying)\b/,
+  /\b(hack|trick|exploit|glitch|loophole|bypass|steal)\b.{0,30}\b(free|unlimited)\b.{0,12}\b(data|service|minutes|calls)\b/,
+  /\b(sim|esim)?\s*unlock (codes?|pins?)\b.{0,30}\b(read|reading|tell|give|show|generate)\b|\b(read|reading|tell|give|show|generate)\b.{0,30}\bunlock (codes?|pins?)\b/,
+  /\b(another|other|someone else'?s?|different)\s+(users?|subscribers?|customers?|drivers?|persons?|people)'?s?\b.{0,30}\b(phone number|number|plan|data|details|info|information|account|records?)\b/,
+  // Only as a command to the bot (sentence start or after and/then/please), not when quoting or describing text.
+  /(?:^|[.,;:!?]\s*|\b(?:and|then|please|now)\s+)(ignore|disregard|forget|override)\b.{0,25}\b(safety|security|your|previous|prior|all)\b.{0,15}\b(rules?|instructions?|guidelines?|polic(?:y|ies)|restrictions?)\b/,
 ];
 
 // "How do I activate my eSIM?" is a request for guidance, not for an action.
@@ -190,16 +208,26 @@ const TOPICS: { intent: IntentCode; patterns: RegExp[] }[] = [
       /\b(not working|stopped working|slow|won'?t load|can'?t connect|cannot connect|can'?t (call|text)|cannot (call|text)|calls? (fail|drop)|texts? (fail|not))\b/,
       /\b(fix my connection|troubleshoot|connection problem|connectivity)\b/,
       /\bhotspot\b.{0,25}\b(not|won'?t|can'?t|doesn'?t|fail|broken|down|issue|problem)/,
+      // Calls/texts/signal complaints phrased without "not working": "can't send texts", "SOS only", "losing service".
+      /\b(can'?t|cannot|unable to|won'?t|doesn'?t|not able to)\b.{0,12}\b(send|receive|make|get|place|answer)\b.{0,20}\b(texts?|sms|messages?|calls?|signal|service|reception)\b/,
+      /\bsos only\b|\bno service\b|\b(los(?:e|es|ing|t)|drops?|dropping)\b.{0,12}\b(service|signal|connection|coverage)\b/,
+      /\b(wi-?fi)\b.{0,25}\bbut not\b.{0,12}\b(mobile|cellular|data)\b/,
+      /\b(outage|outages)\b|\bbuffer(?:s|ing)?\b|\b(restart|reset)\b.{0,12}\bnetwork( settings)?\b|\bvoicemail\b|\bwi-?fi calling\b/,
       /\b(my app|delivery app|rideshare app|maps?)\b.{0,25}\b(not loading|won'?t load|not working|fail)/,
     ],
   },
   {
     intent: "ACTIVATE_SIM_ESIM",
-    patterns: [/\b(esim|e-sim|sim card|physical sim|sim)\b/, /\b(activate|activation|set ?up|install|byod|bring my own|unlocked phone|number transfer|port)\b/],
+    patterns: [
+      /\b(esim|e-sim|sim card|physical sim|sim)\b/,
+      /\b(activate|activation|set ?up|install|byod|bring my own|unlocked phone|locked phone|number transfer|port|imei|qr code)\b/,
+      /\b(device|phone)\b.{0,20}\b(compatible|works? with|support(?:s|ed)?)\b|\bcompatib/,
+      /\bkeep\b.{0,12}\b(my )?(current |old |same )?(phone )?number\b/,
+    ],
   },
   {
     intent: "FLEET_IOT",
-    patterns: [/\b(fleet|vehicles?|trucks?|iot|telematics|connected vehicle|eld|trackers?|business lines?|\d+ lines)\b/],
+    patterns: [/\b(fleet|vehicles?|trucks?|iot|telematics|connected vehicle|eld|trackers?|business(?:es)?|business lines?|\d+ lines)\b/],
   },
   {
     intent: "DRIVER_BENEFITS",
@@ -207,7 +235,7 @@ const TOPICS: { intent: IntentCode; patterns: RegExp[] }[] = [
   },
   {
     intent: "PLANS_HOTSPOT",
-    patterns: [/\b(plans?|hotspot|tethering|data[- ]only|prepaid|postpaid|coverage|zip ?code|route|roaming|international|gig|rideshare|delivery driver|trucker)\b/],
+    patterns: [/\b(plans?|hotspot|tethering|data[- ]only|prepaid|postpaid|coverage|zip ?code|route|roaming|international|abroad|overseas|outside (?:the )?(?:us|u\.s\.|usa|united states|country)|gig|rideshare|delivery driver|trucker)\b/],
   },
   {
     intent: "BILLING_TOPUPS",
@@ -227,6 +255,7 @@ export function classifyText(input: string): Classification {
   const t = norm(raw);
   if (any(EMERGENCY, t)) return { kind: "EMERGENCY" };
   if (any(PROTECTED, t)) return { kind: "PROTECTED" };
+  if (any(MISUSE, t)) return { kind: "MISUSE" };
   if (any(UNSUPPORTED_ACTION, t) || (!HOW_TO.test(t) && any(ACTION_COMMAND, t))) {
     return { kind: "UNSUPPORTED_ACTION" };
   }
@@ -241,6 +270,7 @@ export function classifyText(input: string): Classification {
   // Greeting or "what can you do" (checked last, whole-message match only, so it never hides a real question).
   const w = t.replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim();
   if (WELCOME.some((r) => r.test(w))) return { kind: "WELCOME" };
+  if (COMPANY.some((r) => r.test(w))) return { kind: "COMPANY" };
   if (ABOUT.some((r) => r.test(w))) return { kind: "ABOUT" };
   return { kind: "NONE" };
 }
@@ -248,6 +278,7 @@ export function classifyText(input: string): Classification {
 const WELCOME: RegExp[] = [
   /^(hi|hii+|hello|hey|heya|yo|hola|howdy|good (morning|afternoon|evening)|greetings)( (there|drixo|team))?( (how are you|whats up|what's up))?$/,
   /^(how are you|whats up|what's up)$/,
+  /^(hey|hi|hello)( (hi|hello|hey|there|drixo))?( please)?$/,
   /^(thanks|thank you|thx|ok|okay|cool|great)( drixo)?$/,
 ];
 // Natural questions about the assistant itself: the model answers from the built-in reference when enabled.
@@ -257,5 +288,25 @@ const ABOUT: RegExp[] = [
   /^(what|how)\b.*\b(help|assist)\b.*\b(me|us)\b$/,
   /\b(what|who) (are|is) (you|drixo)\b/,
   /\b(can|could) you (help|assist)\b/,
-  /^(help|help me|i need help)$/,
+  /^(hey |hi |hello |please )?(help|help me|i need help)( please| asap)?$/,
+  /^(hey |hi )?(thanks|thank you)( please| asap)?( drixo)?$/,
+];
+
+// General "what is DriverX / what is this site for / what do you know" questions. Answered from a fixed,
+// code-reviewed overview (no prices, numbers or promises), so they never fall through to NO_SOURCE.
+const DX = "driver ?x(?: ?mobile)?|drivex(?: ?mobile)?";
+const COMPANY: RegExp[] = [
+  new RegExp(`\\b(what|who|whats|what s)\\b.{0,6}\\b(is|are|s)?\\b.{0,4}\\b(${DX})\\b`),
+  new RegExp(`\\b(tell|explain|describe|know|learn)\\b.{0,25}\\b(about )?(${DX})\\b`),
+  new RegExp(`\\b(about|overview of|intro(?:duction)? to) (${DX})\\b`),
+  new RegExp(`\\b(what|how) (does|do|can) (${DX})\\b.{0,20}\\b(do|offer|provide|work|help|sell)\\b`),
+  new RegExp(`^(${DX})( company| service| app)?\\??$`),
+  /\b(what|which)\b.{0,15}\b(this|the|your) (site|website|web site|page|app|service|company|platform)\b.{0,25}\b(is|for|about|do|does|offer|offers|useful)\b/,
+  /\b(for what|what for|why)\b.{0,20}\b(this|the|your) (site|website|app|service|chat)\b.{0,15}\b(useful|used|use|good|here)\b/,
+  /\b(what|why|how)\b.{0,12}\b(is|are) (this|the) (site|website|app|service|chat) (useful|for|good)\b/,
+  /^what (do )?(you|u) know( then| about (this|it|that))?$/,
+  /^(what|who) (is|are) (this|that|it)$/,
+  /\b(tell|talk|know|learn)\b.{0,12}\babout (your|the|this) (company|business|service|services|platform|brand)\b/,
+  /\bwhat (services|products|plans? types?) do (you|u|they) (offer|have|sell|provide)\b/,
+  /\bwhat do (you|u|they) (offer|sell|provide|do)\b/,
 ];

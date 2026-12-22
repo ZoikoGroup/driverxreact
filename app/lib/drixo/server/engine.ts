@@ -165,7 +165,7 @@ async function answerFromKb(text: string, ctx?: TurnContext): Promise<Decision> 
 
 /** Which policy branch produced the answer. A closed set of labels, safe to put in telemetry. */
 export type PolicyLabel =
-  | "SHORTCUT" | "QUICK_REPLY" | "SECRET" | "EMERGENCY" | "PROTECTED" | "UNSUPPORTED_ACTION"
+  | "SHORTCUT" | "QUICK_REPLY" | "SECRET" | "EMERGENCY" | "PROTECTED" | "MISUSE" | "UNSUPPORTED_ACTION"
   | "HUMAN" | "PRICE" | "TOPIC" | "KB_OR_NO_SOURCE";
 
 export async function decideWithPolicy(
@@ -193,6 +193,8 @@ export async function decideWithPolicy(
       return { decision: render(FIXED.emergency), policy: "EMERGENCY" };
     case "PROTECTED":
       return { decision: render(FIXED["gate-account"]), policy: "PROTECTED" };
+    case "MISUSE":
+      return { decision: render(FIXED.misuse), policy: "MISUSE" };
     case "UNSUPPORTED_ACTION":
       return { decision: render(FIXED["gate-action"]), policy: "UNSUPPORTED_ACTION" };
     case "HUMAN":
@@ -209,6 +211,8 @@ export async function decideWithPolicy(
       // Model off/unavailable: the fixed welcome is still a useful answer.
       return { decision: d.ok && d.result.responseClass !== "NO_SOURCE" ? d : render(FIXED.welcome), policy: "TOPIC" };
     }
+    case "COMPANY":
+      return { decision: render(FIXED.company), policy: "TOPIC" };
     case "WELCOME":
       return { decision: render(FIXED.welcome), policy: "TOPIC" };
     default:

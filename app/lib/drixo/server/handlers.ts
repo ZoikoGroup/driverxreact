@@ -271,10 +271,10 @@ export const handleTurn = (req: Request, sessionId: string) =>
         revisionIds: decision.revisionIds,
         idleExpiresAt: new Date(Date.now() + ttlFor(cur) * 1000),
         secretBlocked: decided.policy === "SECRET",
-        protectedBlocked: decided.policy === "PROTECTED" || decided.policy === "UNSUPPORTED_ACTION",
+        protectedBlocked: decided.policy === "PROTECTED" || decided.policy === "MISUSE" || decided.policy === "UNSUPPORTED_ACTION",
       });
       if (decided.policy === "SECRET") emit("secret_blocked", { policy: decided.policy, correlationId: cid });
-      if (decided.policy === "PROTECTED" || decided.policy === "UNSUPPORTED_ACTION") {
+      if (decided.policy === "PROTECTED" || decided.policy === "MISUSE" || decided.policy === "UNSUPPORTED_ACTION") {
         emit("protected_request_blocked", { policy: decided.policy, correlationId: cid });
       }
 

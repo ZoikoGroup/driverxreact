@@ -114,6 +114,10 @@ const stack = await startStack({
   dbPort: 54332,
   env: {
     DRIXO_MODEL_ENABLED: "true",
+    // Pin the provider: a developer's .env.local may select Gemini, which `next start` would load, so the app
+    // would call the real provider and never reach this mock. Process env wins over .env files.
+    DRIXO_MODEL_PROVIDER: "claude",
+    GEMINI_API_KEY: "",
     ANTHROPIC_API_KEY: API_KEY,
     ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_PORT}`,
     DRIXO_MODEL_TIMEOUT_MS: "1500",

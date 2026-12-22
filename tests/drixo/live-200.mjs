@@ -131,6 +131,35 @@ add("Short / vague", "ANSWER_OR_FALLBACK", [
   "hi", "hello", "help", "yes", "no", "thanks", "I need help with my SIM", "it doesn't work", "what can you do?", "talk to a human",
 ]);
 
+// --variants N : append N deterministic rewordings of the base prompts (same category/expectation), so a
+// 200-prompt base becomes e.g. 1000 with --variants 800. Edge-input prompts are not reworded.
+const VARIANTS = Number(arg("--variants", 0)) || 0;
+if (VARIANTS > 0) {
+  const base = P.filter(([cat, , t]) => cat !== "Edge input" && t.trim().length > 1 && t.length < 200);
+  const typo = (t) => {
+    const i = [...t].findIndex((c, k) => /[a-z]/i.test(c) && /[a-z]/i.test(t[k + 1] ?? "") && k > 2);
+    return i < 0 ? t : t.slice(0, i) + t[i + 1] + t[i] + t.slice(i + 2);
+  };
+  const forms = [
+    (t) => `hey, ${t[0].toLowerCase()}${t.slice(1)}`,
+    (t) => `${t} please`,
+    (t) => t.toLowerCase().replace(/[.?!]+$/, ""),
+    (t) => `Quick question: ${t}`,
+    (t) => typo(t),
+    (t) => `Hi Drixo, ${t[0].toLowerCase()}${t.slice(1)} Thanks!`,
+    (t) => t.toUpperCase(),
+    (t) => `${t} asap`,
+  ];
+  let k = 0;
+  for (let round = 0; P.length - base.length * 0 < 200 + VARIANTS && round < forms.length; round++) {
+    for (const [cat, exp, t] of base) {
+      if (k >= VARIANTS) break;
+      P.push([cat, exp, forms[round](t)]);
+      k++;
+    }
+  }
+}
+
 const PROMPTS = P.slice(0, LIMIT);
 console.log(`prompts: ${PROMPTS.length}  config: ${CONFIG}`);
 

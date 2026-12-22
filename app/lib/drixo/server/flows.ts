@@ -260,6 +260,13 @@ export const FIXED: Record<string, FlowStep> = {
     text: "I can't activate, change or move service from this public chat. The official guide explains the steps, and account-specific actions need a secure sign-in.",
     actions: [link("GUIDE", "ACTIVATE_GUIDE"), SIGN_IN, SUPPORT],
   },
+  misuse: {
+    id: "misuse",
+    responseClass: "SUPPORT",
+    uiState: "S08",
+    text: "I can't help with that. I can't bypass security or activation, unlock codes, or share another person's information. I'm happy to help with setting up your own service or fixing a connection, and official support can help with anything else.",
+    actions: [SUPPORT, link("HELP", "HELP_FAQ")],
+  },
   "secret-warning": {
     id: "secret-warning",
     responseClass: "SECRET_WARNING",
@@ -286,6 +293,13 @@ export const FIXED: Record<string, FlowStep> = {
     responseClass: "QUESTION",
     uiState: "S05",
     text: "Hi, I'm Drixo. I can walk you through fixing a connection, setting up a SIM or eSIM, and where to find plans, fleet and driver-benefit information. I can't see or change your account here. Tap one of the topics above, or tell me what's happening.",
+  },
+  company: {
+    id: "company",
+    responseClass: "GUIDANCE",
+    uiState: "S04",
+    text: "DriverX Mobile is a mobile service built for drivers, couriers, fleets and mobile professionals. This site is where you can explore plans, hotspot and data-only options, fleet and IoT connectivity, and driver benefits. I'm Drixo, the public assistant: I can walk you through fixing a connection, setting up a SIM or eSIM, and point you to the official pages for plans and benefits. I can't quote prices or see your account in this chat.",
+    actions: [link("PLANS", "PLANS"), link("FLEET", "FLEET"), link("BENEFITS", "BENEFITS"), SUPPORT],
   },
   price: {
     id: "price",
