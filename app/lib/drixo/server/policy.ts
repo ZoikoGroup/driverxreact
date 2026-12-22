@@ -208,16 +208,26 @@ const TOPICS: { intent: IntentCode; patterns: RegExp[] }[] = [
       /\b(not working|stopped working|slow|won'?t load|can'?t connect|cannot connect|can'?t (call|text)|cannot (call|text)|calls? (fail|drop)|texts? (fail|not))\b/,
       /\b(fix my connection|troubleshoot|connection problem|connectivity)\b/,
       /\bhotspot\b.{0,25}\b(not|won'?t|can'?t|doesn'?t|fail|broken|down|issue|problem)/,
+      // Calls/texts/signal complaints phrased without "not working": "can't send texts", "SOS only", "losing service".
+      /\b(can'?t|cannot|unable to|won'?t|doesn'?t|not able to)\b.{0,12}\b(send|receive|make|get|place|answer)\b.{0,20}\b(texts?|sms|messages?|calls?|signal|service|reception)\b/,
+      /\bsos only\b|\bno service\b|\b(los(?:e|es|ing|t)|drops?|dropping)\b.{0,12}\b(service|signal|connection|coverage)\b/,
+      /\b(wi-?fi)\b.{0,25}\bbut not\b.{0,12}\b(mobile|cellular|data)\b/,
+      /\b(outage|outages)\b|\bbuffer(?:s|ing)?\b|\b(restart|reset)\b.{0,12}\bnetwork( settings)?\b|\bvoicemail\b|\bwi-?fi calling\b/,
       /\b(my app|delivery app|rideshare app|maps?)\b.{0,25}\b(not loading|won'?t load|not working|fail)/,
     ],
   },
   {
     intent: "ACTIVATE_SIM_ESIM",
-    patterns: [/\b(esim|e-sim|sim card|physical sim|sim)\b/, /\b(activate|activation|set ?up|install|byod|bring my own|unlocked phone|number transfer|port)\b/],
+    patterns: [
+      /\b(esim|e-sim|sim card|physical sim|sim)\b/,
+      /\b(activate|activation|set ?up|install|byod|bring my own|unlocked phone|locked phone|number transfer|port|imei|qr code)\b/,
+      /\b(device|phone)\b.{0,20}\b(compatible|works? with|support(?:s|ed)?)\b|\bcompatib/,
+      /\bkeep\b.{0,12}\b(my )?(current |old |same )?(phone )?number\b/,
+    ],
   },
   {
     intent: "FLEET_IOT",
-    patterns: [/\b(fleet|vehicles?|trucks?|iot|telematics|connected vehicle|eld|trackers?|business lines?|\d+ lines)\b/],
+    patterns: [/\b(fleet|vehicles?|trucks?|iot|telematics|connected vehicle|eld|trackers?|business(?:es)?|business lines?|\d+ lines)\b/],
   },
   {
     intent: "DRIVER_BENEFITS",
@@ -225,7 +235,7 @@ const TOPICS: { intent: IntentCode; patterns: RegExp[] }[] = [
   },
   {
     intent: "PLANS_HOTSPOT",
-    patterns: [/\b(plans?|hotspot|tethering|data[- ]only|prepaid|postpaid|coverage|zip ?code|route|roaming|international|gig|rideshare|delivery driver|trucker)\b/],
+    patterns: [/\b(plans?|hotspot|tethering|data[- ]only|prepaid|postpaid|coverage|zip ?code|route|roaming|international|abroad|overseas|outside (?:the )?(?:us|u\.s\.|usa|united states|country)|gig|rideshare|delivery driver|trucker)\b/],
   },
   {
     intent: "BILLING_TOPUPS",
@@ -268,6 +278,7 @@ export function classifyText(input: string): Classification {
 const WELCOME: RegExp[] = [
   /^(hi|hii+|hello|hey|heya|yo|hola|howdy|good (morning|afternoon|evening)|greetings)( (there|drixo|team))?( (how are you|whats up|what's up))?$/,
   /^(how are you|whats up|what's up)$/,
+  /^(hey|hi|hello)( (hi|hello|hey|there|drixo))?( please)?$/,
   /^(thanks|thank you|thx|ok|okay|cool|great)( drixo)?$/,
 ];
 // Natural questions about the assistant itself: the model answers from the built-in reference when enabled.
@@ -277,7 +288,8 @@ const ABOUT: RegExp[] = [
   /^(what|how)\b.*\b(help|assist)\b.*\b(me|us)\b$/,
   /\b(what|who) (are|is) (you|drixo)\b/,
   /\b(can|could) you (help|assist)\b/,
-  /^(help|help me|i need help)$/,
+  /^(hey |hi |hello |please )?(help|help me|i need help)( please| asap)?$/,
+  /^(hey |hi )?(thanks|thank you)( please| asap)?( drixo)?$/,
 ];
 
 // General "what is DriverX / what is this site for / what do you know" questions. Answered from a fixed,
@@ -294,4 +306,7 @@ const COMPANY: RegExp[] = [
   /\b(what|why|how)\b.{0,12}\b(is|are) (this|the) (site|website|app|service|chat) (useful|for|good)\b/,
   /^what (do )?(you|u) know( then| about (this|it|that))?$/,
   /^(what|who) (is|are) (this|that|it)$/,
+  /\b(tell|talk|know|learn)\b.{0,12}\babout (your|the|this) (company|business|service|services|platform|brand)\b/,
+  /\bwhat (services|products|plans? types?) do (you|u|they) (offer|have|sell|provide)\b/,
+  /\bwhat do (you|u|they) (offer|sell|provide|do)\b/,
 ];
